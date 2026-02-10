@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Valentine 💖</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background: linear-gradient(135deg, #ffe6ef, #fff0f5);
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    .container {
+      height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .card {
+      width: min(560px, 92vw);
+      background: rgba(255,255,255,0.90);
+      border: 1px solid rgba(255,45,111,0.12);
+      border-radius: 22px;
+      padding: 28px 18px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+      backdrop-filter: blur(10px);
+    }
+
+    h1 {
+      font-size: clamp(24px, 5.5vw, 42px);
+      margin: 0 0 18px;
+      line-height: 1.1;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+      min-height: 56px;
+    }
+
+    button {
+      border: none;
+      border-radius: 16px;
+      padding: 14px 12px;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    #yesBtn {
+      background: linear-gradient(135deg, #ff2d6f, #ff6b9a);
+      color: #fff;
+      box-shadow: 0 10px 25px rgba(255,45,111,0.35);
+    }
+    #yesBtn:active { transform: scale(0.98); }
+
+    #noBtn {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: #fff;
+      color: #333;
+      border: 1px solid rgba(0,0,0,0.10);
+      box-shadow: 0 10px 22px rgba(0,0,0,0.12);
+      width: min(46vw, 190px);
+      max-width: 220px;
+      z-index: 5;
+      transition: left 90ms ease, top 90ms ease, transform 90ms ease;
+    }
+    #noBtn:active { transform: translate(-50%, -50%) scale(0.98); }
+
+    .message {
+      margin-top: 18px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #ff2d6f;
+      min-height: 34px;
+    }
+
+    .balloon {
+      position: absolute;
+      width: 72px;
+      height: 102px;
+      pointer-events: none;
+      filter: drop-shadow(0 15px 20px rgba(255,45,111,0.22));
+      will-change: transform;
+      z-index: 1;
+      opacity: 0.95;
+    }
+
+    @media (max-width: 420px) {
+      button { font-size: 17px; }
+      .card { padding: 24px 16px; }
+    }
+  </style>
+</head>
+
+<body>
+  <template id="balloonTemplate">
+    <svg class="balloon" viewBox="0 0 120 160" aria-hidden="true">
+      <defs>
+        <linearGradient id="heartGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ff2d6f"/>
+          <stop offset="100%" stop-color="#ff6b9a"/>
+        </linearGradient>
+        <radialGradient id="shine" cx="30%" cy="25%" r="60%">
+          <stop offset="0" stop-color="rgba(255,255,255,0.85)"/>
+          <stop offset="1" stop-color="rgba(255,255,255,0)"/>
+        </radialGradient>
+      </defs>
+
+      <path d="M60 30
+               C60 18 48 10 36 10
+               C22 10 12 20 12 34
+               C12 60 40 74 60 100
+               C80 74 108 60 108 34
+               C108 20 98 10 84 10
+               C72 10 60 18 60 30 Z"
+            fill="url(#heartGrad)" />
+      <path d="M60 30
+               C60 18 48 10 36 10
+               C26 10 18 18 16 28
+               C18 22 26 16 34 16
+               C46 16 54 22 56 32 Z"
+            fill="url(#shine)" opacity="0.75"/>
+
+      <path d="M60 100 L55 115 L60 120 L65 115 Z" fill="#ff2d6f"/>
+      <path d="M60 120 C55 135 70 140 58 150"
+            stroke="rgba(60,60,60,0.6)" stroke-width="2" fill="none"/>
+    </svg>
+  </template>
+
+  <div class="container">
+    <div class="card" id="card">
+      <h1>Will you be Gessy Nestle's Valentine?</h1>
+
+      <div class="buttons">
+        <button id="yesBtn" type="button">Yes 💖</button>
+        <div></div>
+      </div>
+
+      <div class="message" id="message" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <button id="noBtn" type="button">No 😏</button>
+
+  <script>
+    // ---------- 12 floating heart balloons ----------
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    const balloonCount = 12;
+    const balloons = [];
+
+    function createBalloons() {
+      const tpl = document.getElementById("balloonTemplate");
+
+      for (let i = 0; i < balloonCount; i++) {
+        const node = tpl.content.firstElementChild.cloneNode(true);
+
+        // unique gradient ids for each balloon (prevents collisions)
+        const uniq = "u" + i + "_" + Math.random().toString(16).slice(2);
+        node.querySelector("#heartGrad")?.setAttribute("id", "heartGrad_" + uniq);
+        node.querySelector("#shine")?.setAttribute("id", "shine_" + uniq);
+
+        const paths = node.querySelectorAll("path");
+        if (paths[0]) paths[0].setAttribute("fill", "url(#heartGrad_" + uniq + ")");
+        if (paths[1]) paths[1].setAttribute("fill", "url(#shine_" + uniq + ")");
+
+        const scale = 0.65 + Math.random() * 0.70; // variety
+        node.style.opacity = (0.65 + Math.random() * 0.35).toFixed(2);
+
+        document.body.appendChild(node);
+
+        balloons.push({
+          el: node,
+          t: Math.random() * Math.PI * 2,
+          speed: 0.65 + Math.random() * 1.55,
+          ax: 0.18 + Math.random() * 0.38,
+          ay: 0.10 + Math.random() * 0.30,
+          px: Math.random() * Math.PI * 2,
+          py: Math.random() * Math.PI * 2,
+          rot: 6 + Math.random() * 12,
+          scale
+        });
+      }
+    }
+
+    function animateBalloons() {
+      if (reduceMotion) return;
+
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      for (const b of balloons) {
+        b.t += 0.010 * b.speed;
+
+        // smooth drifting paths
+        const x = (w * 0.5) + Math.sin(b.t + b.px) * (w * b.ax);
+        const y = (h * 0.35) + Math.cos(b.t * 1.2 + b.py) * (h * b.ay);
+
+        const bw = 72 * b.scale;
+        const bh = 102 * b.scale;
+
+        // keep within screen
+        const cx = Math.min(Math.max(x, bw / 2), w - bw / 2);
+        const cy = Math.min(Math.max(y, bh / 2), h - bh / 2);
+
+        const bob = Math.sin(b.t * 2.1) * 6;
+        const rot = Math.sin(b.t * 1.7) * b.rot;
+
+        b.el.style.width = bw + "px";
+        b.el.style.height = bh + "px";
+        b.el.style.transform =
+          `translate(${cx - bw / 2}px, ${cy - bh / 2 + bob}px) rotate(${rot}deg)`;
+      }
+
+      requestAnimationFrame(animateBalloons);
+    }
+
+    createBalloons();
+    animateBalloons();
+
+    // ---------- "No" button actively evades mouse AND touch ----------
+    const noBtn = document.getElementById("noBtn");
+    const yesBtn = document.getElementById("yesBtn");
+    const message = document.getElementById("message");
+    const card = document.getElementById("card");
+
+    let accepted = false;
+
+    function clampNoPos(x, y) {
+      const pad = 10;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+
+      const bw = noBtn.offsetWidth || 180;
+      const bh = noBtn.offsetHeight || 56;
+
+      const cx = Math.min(Math.max(x, pad + bw / 2), w - pad - bw / 2);
+      const cy = Math.min(Math.max(y, pad + bh / 2), h - pad - bh / 2);
+
+      noBtn.style.left = cx + "px";
+      noBtn.style.top  = cy + "px";
+    }
+
+    function placeNoInitial() {
+      const r = card.getBoundingClientRect();
+      const startX = Math.min(window.innerWidth - 120, r.right + 90);
+      const startY = r.top + r.height * 0.62;
+      clampNoPos(startX, startY);
+    }
+
+    function evade(px, py) {
+      if (accepted) return;
+
+      const r = noBtn.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+
+      const dx = cx - px;
+      const dy = cy - py;
+      const dist = Math.hypot(dx, dy) || 1;
+
+      const threshold = Math.max(120, Math.min(window.innerWidth, window.innerHeight) * 0.22);
+      if (dist > threshold) return;
+
+      const ux = dx / dist;
+      const uy = dy / dist;
+
+      const strong = dist < 70 ? 240 : 170;
+      const jitter = 60;
+
+      const newX = cx + ux * strong + (Math.random() - 0.5) * jitter;
+      const newY = cy + uy * strong + (Math.random() - 0.5) * jitter;
+
+      clampNoPos(newX, newY);
+    }
+
+    function point(e) {
+      if (e.touches && e.touches[0]) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      return { x: e.clientX, y: e.clientY };
+    }
+
+    window.addEventListener("mousemove", (e) => {
+      const p = point(e);
+      evade(p.x, p.y);
+    }, { passive: true });
+
+    window.addEventListener("touchmove", (e) => {
+      const p = point(e);
+      evade(p.x, p.y);
+    }, { passive: true });
+
+    noBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      const p = point(e);
+      clampNoPos(Math.random() * window.innerWidth, Math.random() * window.innerHeight);
+      evade(p.x, p.y);
+    });
+
+    noBtn.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      const p = point(e);
+      clampNoPos(Math.random() * window.innerWidth, Math.random() * window.innerHeight);
+      evade(p.x, p.y);
+    }, { passive: false });
+
+    noBtn.addEventListener("click", (e) => e.preventDefault());
+
+    // ---------- Yes action ----------
+    yesBtn.addEventListener("click", () => {
+      if (accepted) return;
+      accepted = true;
+
+      message.textContent = "I knew you'd say yes, I love babygirl! 💗";
+      noBtn.style.opacity = "0";
+      noBtn.style.pointerEvents = "none";
+
+      card.animate(
+        [{ transform: "scale(1)" }, { transform: "scale(1.03)" }, { transform: "scale(1)" }],
+        { duration: 380, easing: "ease-out" }
+      );
+    });
+
+    window.addEventListener("load", placeNoInitial);
+    window.addEventListener("resize", placeNoInitial);
+  </script>
+</body>
+</html>
